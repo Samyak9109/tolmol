@@ -1,0 +1,1 @@
+Quiz me on $ARGUMENTS (default: the current milestone). Use docs/DECISIONS.md, docs/LEARNING.md and the code. Ask one question at a time, prioritise logged gaps, do not reveal answers in the question, grade honestly, and append results to docs/LEARNING.md.

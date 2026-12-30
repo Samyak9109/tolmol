@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120" role="img" aria-label="Tolmol">
+  <rect width="360" height="120" rx="20" fill="#FBF8F1"/>
+  <g stroke="#0F5C5A" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M60 34V92M40 94H80M26 46L94 34"/>
+    <path d="M26 46L14 68M26 46L38 68M94 34L82 56M94 34L106 56" stroke-width="3"/>
+  </g>
+  <path d="M12 68H40A14 12 0 0 1 12 68ZM80 56H108A14 12 0 0 1 80 56Z" fill="#F2B705"/>
+  <text x="128" y="74" font-family="Fraunces, Georgia, serif" font-size="48" font-weight="700" fill="#0F5C5A">tolmol</text>
+</svg>
