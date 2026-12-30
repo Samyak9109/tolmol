@@ -106,21 +106,23 @@ def compare_basket(items_json: str) -> List[TextContent]:
     if not isinstance(items, list):
         return [TextContent(type="text", text=json.dumps({"error": "Items must be a list"}))]
 
-    # For each item, search both platforms
-    all_zepto = []
-    all_swiggy = []
-
+    # Validate all items upfront and collect valid ones
+    valid_items = []
     for item in items:
         if not isinstance(item, dict):
             continue
         query = item.get("query", "")
         qty_raw = item.get("qty", 1)
-        # Validate qty
         ok, err = validate_qty(qty_raw)
         if not ok:
             return [TextContent(type="text", text=json.dumps({"error": f"Invalid quantity for '{query}': {err}"}))]
-        qty = qty_raw
+        valid_items.append((query, qty_raw))
 
+    # For each valid item, search both platforms
+    all_zepto = []
+    all_swiggy = []
+
+    for query, qty in valid_items:
         zepto_raw = load_fixture(f"zepto_search_{sanitize_query(query).lower().replace(' ', '_')}.json")
         if not zepto_raw:
             zepto_raw = load_fixture("zepto_search_milk.json")
@@ -140,13 +142,7 @@ def compare_basket(items_json: str) -> List[TextContent]:
     zepto_quantities: Dict[str, int] = {}
     swiggy_quantities: Dict[str, int] = {}
 
-    for item in items:
-        query = item.get("query", "")
-        qty = item.get("qty", 1)
-        ok, err = validate_qty(qty)
-        if not ok:
-            continue
-
+    for query, qty in valid_items:
         # Use matched pairs from match_products
         for zp, sp, _ in matches:
             if zp and query.lower() in zp.name.lower():
