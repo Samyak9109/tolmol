@@ -1,0 +1,11 @@
+README.md
+pyproject.toml
+src/tolmol.egg-info/PKG-INFO
+src/tolmol.egg-info/SOURCES.txt
+src/tolmol.egg-info/dependency_links.txt
+src/tolmol.egg-info/requires.txt
+src/tolmol.egg-info/top_level.txt
+src/tolmol/adapters/swiggy.py
+src/tolmol/adapters/zepto.py
+src/tolmol/core/matching.py
+src/tolmol/core/models.py
