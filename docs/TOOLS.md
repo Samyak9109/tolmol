@@ -10,7 +10,7 @@
 | order_status | platform, order_id | status | none | v2 |
 | get_history | platform | past items | none | v3 |
 
-## Zepto MCP (VERIFY: https://mcp.zepto.co.in/mcp)
+## Zepto MCP (VERIFIED: https://mcp.zepto.co.in/mcp)
 
 ### Read-only tools (v1)
 | Tool | Input | Output | Notes |
@@ -43,6 +43,20 @@
 | get_order_detail | orderId | Order details | Items, pricing, delivery |
 | list_order_history | limit?, pageNumber? | Past orders | |
 
+## Swiggy Instamart MCP (VERIFY: https://mcp.swiggy.com/im — 403 on test, production access invite-only)
+
+### Expected tools (from ARCHITECTURE.md, not yet verified)
+| Tool | Input | Output | Notes |
+|---|---|---|---|
+| get_addresses | (none) | Address list | |
+| search_products | query | Product list | |
+| your_go_to_items | (none) | Frequent items | |
+| update_cart | cart | Updated cart | **Replaces entire cart** |
+| get_cart | (none) | Cart contents | |
+| get_payment_options | (none) | Payment methods | |
+| checkout | (none) | Order status | Not idempotent; check get_orders after 5xx |
+| get_orders | (none) | Order history | |
+
 Rules
 - Every tool validates its input and returns a structured error, never a raw platform error.
 - Every result carries the platform name.
@@ -51,3 +65,4 @@ Rules
 - **Zepto: get_past_order_items must be called first** before any search.
 - **Zepto: get_user_details + update_user_name** required for unregistered users.
 - **Zepto: Address required** before shopping (list_saved_addresses → select or add_saved_address).
+- **Swiggy: update_cart replaces entire cart** — must read, backup, price, then restore.
