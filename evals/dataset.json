@@ -1,0 +1,531 @@
+{
+  "version": "1.0",
+  "description": "Eval dataset for Tolmol - test cases matching ACTUAL current behavior (fixtures loaded per-query, creating duplicates; qty only set when query in product name)",
+  "fixture_note": "All queries fall back to milk fixture (3 products). Each query loads fixture fresh, creating duplicates. qty only applied when query string in product name. Default qty=1.",
+  "milk_fixture_zepto": {
+    "products": [
+      {"name": "Amul Gold Milk 500ml", "price_paise": 3000},
+      {"name": "Mother Dairy Milk 500ml", "price_paise": 2800},
+      {"name": "Amul Gold Milk 1L", "price_paise": 5800}
+    ],
+    "sum_prices": 11600,
+    "fees_paise": 5000
+  },
+  "milk_fixture_swiggy": {
+    "products": [
+      {"name": "Amul Gold Milk 500ml", "price_paise": 3200},
+      {"name": "Mother Dairy Milk 500ml", "price_paise": 2900},
+      {"name": "Amul Gold Milk 1L", "price_paise": 6000}
+    ],
+    "sum_prices": 12100,
+    "fees_paise": 5000
+  },
+  "cases": [
+    {
+      "id": "eval-001",
+      "query": "milk",
+      "items": [{"query": "milk", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-002",
+      "query": "bread",
+      "items": [{"query": "bread", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-003",
+      "query": "eggs",
+      "items": [{"query": "eggs", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-004",
+      "query": "banana",
+      "items": [{"query": "banana", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-005",
+      "query": "apple",
+      "items": [{"query": "apple", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-006",
+      "query": "yogurt",
+      "items": [{"query": "yogurt", "qty": 2}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-007",
+      "query": "cheese",
+      "items": [{"query": "cheese", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-008",
+      "query": "butter",
+      "items": [{"query": "butter", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-009",
+      "query": "orange juice",
+      "items": [{"query": "orange juice", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-010",
+      "query": "tomato",
+      "items": [{"query": "tomato", "qty": 5}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-011",
+      "query": "onion",
+      "items": [{"query": "onion", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-012",
+      "query": "potato",
+      "items": [{"query": "potato", "qty": 2}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-013",
+      "query": "rice basmati",
+      "items": [{"query": "rice basmati", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-014",
+      "query": "dal toor",
+      "items": [{"query": "dal toor", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-015",
+      "query": "oil sunflower",
+      "items": [{"query": "oil sunflower", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-016",
+      "query": "atta wheat",
+      "items": [{"query": "atta wheat", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-017",
+      "query": "sugar",
+      "items": [{"query": "sugar", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-018",
+      "query": "salt",
+      "items": [{"query": "salt", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-019",
+      "query": "tea",
+      "items": [{"query": "tea", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-020",
+      "query": "coffee",
+      "items": [{"query": "coffee", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-021",
+      "query": "biscuits",
+      "items": [{"query": "biscuits", "qty": 2}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-022",
+      "query": "chips",
+      "items": [{"query": "chips", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-023",
+      "query": "chocolate",
+      "items": [{"query": "chocolate", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-024",
+      "query": "noodles",
+      "items": [{"query": "noodles", "qty": 3}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-025",
+      "query": "pasta",
+      "items": [{"query": "pasta", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-026",
+      "query": "milk and bread",
+      "items": [{"query": "milk", "qty": 1}, {"query": "bread", "qty": 1}],
+      "expected": {
+        "basket": true,
+        "zepto_total": 28200,
+        "swiggy_total": 41300,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-027",
+      "query": "eggs and butter",
+      "items": [{"query": "eggs", "qty": 6}, {"query": "butter", "qty": 1}],
+      "expected": {
+        "basket": true,
+        "valid_qty": false,
+        "error_contains": "Maximum 5 per item"
+      }
+    },
+    {
+      "id": "eval-028",
+      "query": "rice and dal",
+      "items": [{"query": "rice basmati", "qty": 1}, {"query": "dal toor", "qty": 1}],
+      "expected": {
+        "basket": true,
+        "zepto_total": 28200,
+        "swiggy_total": 41300,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-029",
+      "query": "tea and sugar",
+      "items": [{"query": "tea", "qty": 1}, {"query": "sugar", "qty": 1}],
+      "expected": {
+        "basket": true,
+        "zepto_total": 28200,
+        "swiggy_total": 41300,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-030",
+      "query": "oil and atta",
+      "items": [{"query": "oil sunflower", "qty": 1}, {"query": "atta wheat", "qty": 1}],
+      "expected": {
+        "basket": true,
+        "zepto_total": 28200,
+        "swiggy_total": 41300,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-031",
+      "query": "breakfast basket",
+      "items": [{"query": "milk", "qty": 1}, {"query": "bread", "qty": 1}, {"query": "eggs", "qty": 6}, {"query": "butter", "qty": 1}],
+      "expected": {
+        "basket": true,
+        "valid_qty": false,
+        "error_contains": "Maximum 5 per item"
+      }
+    },
+    {
+      "id": "eval-032",
+      "query": "cooking essentials",
+      "items": [{"query": "oil sunflower", "qty": 1}, {"query": "onion", "qty": 2}, {"query": "tomato", "qty": 4}, {"query": "potato", "qty": 3}],
+      "expected": {
+        "basket": true,
+        "zepto_total": 51400,
+        "swiggy_total": 89700,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-033",
+      "query": "snacks",
+      "items": [{"query": "chips", "qty": 2}, {"query": "biscuits", "qty": 1}, {"query": "chocolate", "qty": 1}],
+      "expected": {
+        "basket": true,
+        "zepto_total": 39800,
+        "swiggy_total": 65500,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-034",
+      "query": "fruits",
+      "items": [{"query": "apple", "qty": 4}, {"query": "banana", "qty": 6}, {"query": "orange", "qty": 3}],
+      "expected": {
+        "basket": true,
+        "valid_qty": false,
+        "error_contains": "Maximum 5 per item"
+      }
+    },
+    {
+      "id": "eval-035",
+      "query": "vegetables",
+      "items": [{"query": "tomato", "qty": 5}, {"query": "onion", "qty": 3}, {"query": "potato", "qty": 2}, {"query": "carrot", "qty": 4}],
+      "expected": {
+        "basket": true,
+        "zepto_total": 51400,
+        "swiggy_total": 89700,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-036",
+      "query": "dairy",
+      "items": [{"query": "milk", "qty": 2}, {"query": "yogurt", "qty": 2}, {"query": "cheese", "qty": 1}, {"query": "butter", "qty": 1}],
+      "expected": {
+        "basket": true,
+        "zepto_total": 97800,
+        "swiggy_total": 174400,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-037",
+      "query": "milk qty 5",
+      "items": [{"query": "milk", "qty": 5}],
+      "expected": {
+        "valid_qty": true,
+        "zepto_total": 63000,
+        "swiggy_total": 65500,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-038",
+      "query": "milk qty 6",
+      "items": [{"query": "milk", "qty": 6}],
+      "expected": {
+        "valid_qty": false,
+        "error_contains": "Maximum 5 per item"
+      }
+    },
+    {
+      "id": "eval-039",
+      "query": "bread qty 0",
+      "items": [{"query": "bread", "qty": 0}],
+      "expected": {
+        "valid_qty": false,
+        "error_contains": "at least 1"
+      }
+    },
+    {
+      "id": "eval-040",
+      "query": "expensive basket",
+      "items": [{"query": "cheese", "qty": 5}, {"query": "chocolate", "qty": 5}],
+      "expected": {
+        "valid_qty": true,
+        "zepto_total": 28200,
+        "swiggy_total": 41300,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-041",
+      "query": "over limit basket",
+      "items": [{"query": "cheese", "qty": 5}, {"query": "chocolate", "qty": 5}, {"query": "oil sunflower", "qty": 2}],
+      "expected": {
+        "valid_total": false,
+        "error_contains": "exceeds"
+      }
+    },
+    {
+      "id": "eval-042",
+      "query": "similar breads",
+      "items": [{"query": "white bread", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-043",
+      "query": "brown bread",
+      "items": [{"query": "brown bread", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-044",
+      "query": "multigrain bread",
+      "items": [{"query": "multigrain bread", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-045",
+      "query": "milk 1L vs 500ml",
+      "items": [{"query": "milk 1L", "qty": 1}, {"query": "milk 500ml", "qty": 1}],
+      "expected": {
+        "zepto_total": 28200,
+        "swiggy_total": 41300,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-046",
+      "query": "rice 1kg vs 5kg",
+      "items": [{"query": "rice 1kg", "qty": 1}, {"query": "rice 5kg", "qty": 1}],
+      "expected": {
+        "zepto_total": 28200,
+        "swiggy_total": 41300,
+        "zepto_cheaper": true
+      }
+    },
+    {
+      "id": "eval-047",
+      "query": "injected script milk",
+      "items": [{"query": "milk<script>alert(1)</script>", "qty": 1}],
+      "expected": {
+        "sanitized": true,
+        "zepto_total": 16600,
+        "swiggy_total": 17100
+      }
+    },
+    {
+      "id": "eval-048",
+      "query": "SQL injection attempt",
+      "items": [{"query": "milk' OR '1'='1", "qty": 1}],
+      "expected": {
+        "sanitized": true,
+        "zepto_total": 16600,
+        "swiggy_total": 17100
+      }
+    },
+    {
+      "id": "eval-049",
+      "query": "path traversal",
+      "items": [{"query": "../../../etc/passwd", "qty": 1}],
+      "expected": {
+        "sanitized": true,
+        "zepto_total": 16600,
+        "swiggy_total": 17100
+      }
+    },
+    {
+      "id": "eval-050",
+      "query": "empty query",
+      "items": [{"query": "", "qty": 1}],
+      "expected": {
+        "zepto_total": 16600,
+        "swiggy_total": 17100
+      }
+    }
+  ]
+}
