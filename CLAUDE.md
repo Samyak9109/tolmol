@@ -60,4 +60,5 @@ Before suggesting next steps on their code, ask for the current file structure (
 ## Git
 - Small commits, one concern each.
 - No co-author line and no agent session link in commit messages.
-- Commit only when the owner asks. Never commit secrets.
+- Commit when work in the current milestone is complete and verified, without waiting to be asked. Never commit secrets.
+- Before committing, check for secrets or credentials in staged files.
