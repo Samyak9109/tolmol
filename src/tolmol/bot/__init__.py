@@ -5,6 +5,7 @@ from telegram.ext import Application, CommandHandler, MessageHandler, ContextTyp
 import json
 import logging
 import asyncio
+import atexit
 from typing import Set, Dict, Optional, List, Any
 from datetime import datetime, timedelta
 from collections import deque
@@ -21,6 +22,8 @@ MAX_HANDLED_UPDATES = 10_000
 MAX_LAST_ACTIVITY = 1_000
 # Thread pool for blocking compare_basket calls
 _COMPARE_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="compare_basket")
+# Register shutdown handler
+atexit.register(_COMPARE_EXECUTOR.shutdown, wait=True)
 
 
 class TolmolBot:
@@ -141,8 +144,9 @@ class TolmolBot:
                 return
 
         # Check total order value (defense in depth)
-        # Use realistic per-item max (Rs 500) instead of overly conservative Rs 1000
-        max_estimated_total = sum(item["qty"] for item in items) * 50_000  # 500 Rs/item max estimate
+        # Use conservative per-item max (Rs 1000) for defense in depth
+        # Real validation with actual prices happens in compare_basket
+        max_estimated_total = sum(item["qty"] for item in items) * 100_000  # 1000 Rs/item max estimate
         ok, err = validate_total(max_estimated_total)
         if not ok:
             await message.reply_text(f"❌ {err}")
