@@ -1,0 +1,540 @@
+{
+  "summary": {
+    "total": 50,
+    "passed": 50,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "avg_latency_ms": 0.6582000000000002,
+    "total_latency_ms": 32.91000000000001
+  },
+  "results": [
+    {
+      "id": "eval-001",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 1.08
+    },
+    {
+      "id": "eval-002",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.68
+    },
+    {
+      "id": "eval-003",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.5
+    },
+    {
+      "id": "eval-004",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.46
+    },
+    {
+      "id": "eval-005",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.47
+    },
+    {
+      "id": "eval-006",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.54
+    },
+    {
+      "id": "eval-007",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.57
+    },
+    {
+      "id": "eval-008",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.48
+    },
+    {
+      "id": "eval-009",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.59
+    },
+    {
+      "id": "eval-010",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.54
+    },
+    {
+      "id": "eval-011",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.51
+    },
+    {
+      "id": "eval-012",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.48
+    },
+    {
+      "id": "eval-013",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.53
+    },
+    {
+      "id": "eval-014",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.48
+    },
+    {
+      "id": "eval-015",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.46
+    },
+    {
+      "id": "eval-016",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.47
+    },
+    {
+      "id": "eval-017",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.56
+    },
+    {
+      "id": "eval-018",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.53
+    },
+    {
+      "id": "eval-019",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.51
+    },
+    {
+      "id": "eval-020",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.48
+    },
+    {
+      "id": "eval-021",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.46
+    },
+    {
+      "id": "eval-022",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.47
+    },
+    {
+      "id": "eval-023",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.81
+    },
+    {
+      "id": "eval-024",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.48
+    },
+    {
+      "id": "eval-025",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.47
+    },
+    {
+      "id": "eval-026",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.87
+    },
+    {
+      "id": "eval-027",
+      "passed": true,
+      "checks": {
+        "qty_error": true
+      },
+      "latency_ms": 0.01
+    },
+    {
+      "id": "eval-028",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.98
+    },
+    {
+      "id": "eval-029",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 1.01
+    },
+    {
+      "id": "eval-030",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.97
+    },
+    {
+      "id": "eval-031",
+      "passed": true,
+      "checks": {
+        "qty_error": true
+      },
+      "latency_ms": 0.02
+    },
+    {
+      "id": "eval-032",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 1.99
+    },
+    {
+      "id": "eval-033",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 1.56
+    },
+    {
+      "id": "eval-034",
+      "passed": true,
+      "checks": {
+        "qty_error": true
+      },
+      "latency_ms": 0.02
+    },
+    {
+      "id": "eval-035",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 2.09
+    },
+    {
+      "id": "eval-036",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 1.78
+    },
+    {
+      "id": "eval-037",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.34
+    },
+    {
+      "id": "eval-038",
+      "passed": true,
+      "checks": {
+        "qty_error": true
+      },
+      "latency_ms": 0.01
+    },
+    {
+      "id": "eval-039",
+      "passed": true,
+      "checks": {
+        "qty_error": true
+      },
+      "latency_ms": 0.01
+    },
+    {
+      "id": "eval-040",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.94
+    },
+    {
+      "id": "eval-041",
+      "passed": true,
+      "checks": {
+        "cheapest_pick": true
+      },
+      "latency_ms": 1.54
+    },
+    {
+      "id": "eval-042",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.48
+    },
+    {
+      "id": "eval-043",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.44
+    },
+    {
+      "id": "eval-044",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.45
+    },
+    {
+      "id": "eval-045",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.94
+    },
+    {
+      "id": "eval-046",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "zepto_cheaper": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.93
+    },
+    {
+      "id": "eval-047",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.55
+    },
+    {
+      "id": "eval-048",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.46
+    },
+    {
+      "id": "eval-049",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.45
+    },
+    {
+      "id": "eval-050",
+      "passed": true,
+      "checks": {
+        "zepto_exact": true,
+        "swiggy_exact": true,
+        "cheapest_pick": true
+      },
+      "latency_ms": 0.46
+    }
+  ]
+}

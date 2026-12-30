@@ -7,10 +7,17 @@ import logging
 import asyncio
 from typing import Set, Dict, Optional, List, Any
 from datetime import datetime, timedelta
+from collections import deque
 
 from src.tolmol.server import search_products, compare_basket
+from src.tolmol.core.matching import validate_qty, validate_total
+from src.tolmol.core.models import MAX_ORDER_VALUE_PAISE
 
 logger = logging.getLogger(__name__)
+
+# Bounded cache sizes
+MAX_HANDLED_UPDATES = 10_000
+MAX_LAST_ACTIVITY = 1_000
 
 
 class TolmolBot:
@@ -30,8 +37,9 @@ class TolmolBot:
         self.approval_timeout = approval_timeout
         self.session_idle = timedelta(hours=session_idle_hours)
 
-        # State storage (in-memory, replace with file/db for persistence)
+        # State storage with bounded sizes to prevent memory exhaustion
         self.handled_update_ids: Set[int] = set()
+        self.handled_update_order: deque[int] = deque(maxlen=MAX_HANDLED_UPDATES)
         self.pending_approvals: Dict[str, Dict[str, Any]] = {}  # approval_id -> {user_id, items, quotes, expires}
         self.last_activity: Dict[int, datetime] = {}
 
@@ -40,15 +48,29 @@ class TolmolBot:
         return user_id in self.allowed_user_ids
 
     def is_duplicate(self, update_id: int) -> bool:
-        """Check if update_id was already handled."""
+        """Check if update_id was already handled. Uses bounded cache with LRU eviction."""
         if update_id in self.handled_update_ids:
             return True
         self.handled_update_ids.add(update_id)
+        self.handled_update_order.append(update_id)
+        # Evict oldest if over limit (deque maxlen handles this automatically)
+        if len(self.handled_update_ids) > MAX_HANDLED_UPDATES:
+            oldest = self.handled_update_order.popleft()
+            self.handled_update_ids.discard(oldest)
         return False
 
     def update_activity(self, user_id: int) -> None:
-        """Update last activity timestamp for user."""
-        self.last_activity[user_id] = datetime.now()
+        """Update last activity timestamp for user. Cleans up expired entries."""
+        now = datetime.now()
+        self.last_activity[user_id] = now
+        # Periodic cleanup of expired sessions
+        if len(self.last_activity) > MAX_LAST_ACTIVITY:
+            expired = [
+                uid for uid, last in self.last_activity.items()
+                if now - last >= self.session_idle
+            ]
+            for uid in expired:
+                self.last_activity.pop(uid, None)
 
     def is_session_expired(self, user_id: int) -> bool:
         """Check if user session has expired (24h idle).
@@ -100,11 +122,21 @@ class TolmolBot:
             await message.reply_text("🛒 No items found. Try: \"milk 1, bread 2\"")
             return
 
-        # Check limits
+        # Validate each item using core validation (defense in depth)
         for item in items:
-            if item["qty"] > 5:
-                await message.reply_text(f"❌ Max 5 per item. '{item['query']}' has {item['qty']}.")
+            ok, err = validate_qty(item["qty"])
+            if not ok:
+                await message.reply_text(f"❌ {err}")
                 return
+
+        # Check total order value (defense in depth)
+        # Estimate max possible total: sum of qty * max price per item
+        # Since we don't have prices yet, use conservative estimate
+        max_estimated_total = sum(item["qty"] for item in items) * 100_000  # 1000 Rs/item max estimate
+        ok, err = validate_total(max_estimated_total)
+        if not ok:
+            await message.reply_text(f"❌ {err}")
+            return
 
         # Show "searching" message
         status_msg = await message.reply_text("🔍 Searching Zepto & Swiggy...")
