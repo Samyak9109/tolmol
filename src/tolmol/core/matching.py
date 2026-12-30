@@ -87,14 +87,11 @@ def match_products(zepto_products: List[Product], swiggy_products: List[Product]
     - Limits input sizes to MAX_PRODUCTS_PER_PLATFORM
     - Uses O(n*m) algorithm; for large lists consider indexing by normalized name
     """
-    # Guardrail: truncate if too many products (with warning)
-    truncated = False
+    # Guardrail: truncate if too many products
     if len(zepto_products) > MAX_PRODUCTS_PER_PLATFORM:
         zepto_products = zepto_products[:MAX_PRODUCTS_PER_PLATFORM]
-        truncated = True
     if len(swiggy_products) > MAX_PRODUCTS_PER_PLATFORM:
         swiggy_products = swiggy_products[:MAX_PRODUCTS_PER_PLATFORM]
-        truncated = True
 
     matched: List[Tuple[Optional[Product], Optional[Product], str]] = []
     used_swiggy = set()
