@@ -4,6 +4,10 @@ from typing import List, Optional, Tuple
 from src.tolmol.core.models import Product, Quote, QuoteLine, MAX_QTY_PER_ITEM, MAX_ORDER_VALUE_PAISE, MIN_RATING_GOOD
 
 
+# Guardrail: max products to prevent O(n*m) explosion
+MAX_PRODUCTS_PER_PLATFORM = 1000
+
+
 def normalize_name(name: str) -> str:
     """Normalize product name for comparison."""
     import re
@@ -78,8 +82,18 @@ def match_products(zepto_products: List[Product], swiggy_products: List[Product]
     - "similar": Rule 2
     - "different_size": Rule 3
     - "unmatched": no match found
+
+    Guardrails:
+    - Limits input sizes to MAX_PRODUCTS_PER_PLATFORM
+    - Uses O(n*m) algorithm; for large lists consider indexing by normalized name
     """
-    matched = []
+    # Guardrail: truncate if too many products
+    if len(zepto_products) > MAX_PRODUCTS_PER_PLATFORM:
+        zepto_products = zepto_products[:MAX_PRODUCTS_PER_PLATFORM]
+    if len(swiggy_products) > MAX_PRODUCTS_PER_PLATFORM:
+        swiggy_products = swiggy_products[:MAX_PRODUCTS_PER_PLATFORM]
+
+    matched: List[Tuple[Optional[Product], Optional[Product], str]] = []
     used_swiggy = set()
 
     for zp in zepto_products:
@@ -126,13 +140,19 @@ def adjusted_rating(product: Product) -> float:
     """Calculate adjusted rating using Bayesian average.
     score = (n*R + m*C) / (n + m)
     If no rating_count, return raw rating (unadjusted).
+    If rating_count is 0, returns category average (prior only).
     """
-    if product.rating is None or product.rating_count is None:
-        return product.rating if product.rating is not None else 0.0
+    if product.rating is None:
+        return 0.0
+    if product.rating_count is None:
+        return product.rating
     n = product.rating_count
     R = product.rating
     m = PRIOR_WEIGHT
     C = CATEGORY_AVG_RATING
+    # Guard against negative count (shouldn't happen after validation)
+    if n < 0:
+        n = 0
     return round((n * R + m * C) / (n + m), 2)
 
 
@@ -159,7 +179,9 @@ def pick_cheapest(quotes: List[Quote]) -> Optional[Quote]:
 
 
 def pick_best_value(quotes: List[Quote]) -> Optional[Quote]:
-    """Best value: lowest total among items rated 3.7+ (adjusted)."""
+    """Best value: lowest total among items rated 3.7+ (adjusted).
+    Requires ALL products in quote to have good ratings.
+    """
     ranked = rank_quotes(quotes)
     for q in ranked:
         # Check if all products in quote have good ratings
@@ -173,10 +195,14 @@ def pick_best_value(quotes: List[Quote]) -> Optional[Quote]:
 def validate_qty(qty: int) -> Tuple[bool, Optional[str]]:
     if qty > MAX_QTY_PER_ITEM:
         return False, f"Maximum {MAX_QTY_PER_ITEM} per item. Use the platform app for larger quantities."
+    if qty < 1:
+        return False, "Quantity must be at least 1."
     return True, None
 
 
 def validate_total(total_paise: int) -> Tuple[bool, Optional[str]]:
     if total_paise > MAX_ORDER_VALUE_PAISE:
         return False, f"Order value exceeds Rs {MAX_ORDER_VALUE_PAISE // 100}. Split into multiple orders."
+    if total_paise < 0:
+        return False, "Total cannot be negative."
     return True, None

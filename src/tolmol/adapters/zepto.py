@@ -2,11 +2,28 @@
 
 from typing import List, Optional, Dict, Any
 from src.tolmol.core.models import Product, Quote, QuoteLine
+from src.tolmol.core.matching import validate_qty, validate_total
 
 
 def parse_zepto_product(raw: Dict[str, Any]) -> Product:
-    """Convert Zepto search result to Product."""
-    # Zepto fields from search_products response (to be filled from real fixture)
+    """Convert Zepto search result to Product with validation."""
+    # Extract and validate fields
+    price = raw.get("price", 0)
+    if price < 0:
+        price = 0
+
+    rating = raw.get("rating")
+    if rating is not None and (rating < 0 or rating > 5):
+        rating = None  # Clamp invalid rating
+
+    rating_count = raw.get("rating_count")
+    if rating_count is not None and rating_count < 0:
+        rating_count = None
+
+    available_qty = raw.get("available_quantity", 0)
+    if available_qty < 0:
+        available_qty = 0
+
     return Product(
         platform="zepto",
         platform_ids={
@@ -18,10 +35,10 @@ def parse_zepto_product(raw: Dict[str, Any]) -> Product:
         pack_size=raw.get("pack_size", ""),
         unit=raw.get("unit", ""),
         variant=raw.get("variant"),
-        price_paise=raw.get("price", 0),  # already in paise
-        rating=raw.get("rating"),
-        rating_count=raw.get("rating_count"),
-        in_stock=raw.get("available_quantity", 0) > 0,
+        price_paise=price,
+        rating=rating,
+        rating_count=rating_count,
+        in_stock=available_qty > 0,
     )
 
 
@@ -35,20 +52,36 @@ def build_zepto_quote(
     fees_paise: int = 0,
     eta_minutes: Optional[int] = None,
 ) -> Quote:
-    """Build a Quote from matched products and quantities."""
+    """Build a Quote from matched products and quantities with validation."""
     lines = []
     total = 0
+
     for product in matched_products:
-        qty = quantities.get(product.platform_ids.get("product_variant_id", ""), 1)
+        pvid = product.platform_ids.get("product_variant_id")
+        if not pvid:
+            raise ValueError(f"Product missing product_variant_id: {product.name}")
+
+        qty = quantities.get(pvid, 1)
+        # Validate quantity limit
+        ok, err = validate_qty(qty)
+        if not ok:
+            raise ValueError(f"Quantity validation failed for {product.name}: {err}")
+
         line_total = product.price_paise * qty
         lines.append(QuoteLine(product=product, quantity=qty, line_total_paise=line_total))
         total += line_total
+
+    # Validate total
+    total_with_fees = total + fees_paise
+    ok, err = validate_total(total_with_fees)
+    if not ok:
+        raise ValueError(f"Total validation failed: {err}")
 
     return Quote(
         platform="zepto",
         lines=lines,
         fees_paise=fees_paise,
-        total_paise=total + fees_paise,
+        total_paise=total_with_fees,
         eta_minutes=eta_minutes,
     )
 
