@@ -57,8 +57,8 @@ Fees are likely visible only from a cart. On Swiggy, `update_cart` replaces the 
 
 ## Platform notes (VERIFY against live tool lists)
 - Swiggy: `get_addresses`, `search_products`, `your_go_to_items`, `update_cart`, `get_cart`, `get_payment_options`, `checkout`, `get_orders`. Minimum order Rs 99. `checkout` is not idempotent: after a 5xx, check `get_orders` before any retry.
-- Zepto: search, cart, order placement, order history. Exact names: list them in M1.
-- Zepto allows `http://localhost/callback` and `http://127.0.0.1/callback`. Whether other ports or paths work is unverified; a rejected login with MCP Inspector may be this.
+- Zepto (VERIFIED): `search_products`, `search_multiple_products`, `get_product_details`, `get_past_order_items` (mandatory first), `get_user_details`, `update_user_name`, `get_location_serviceability`, `list_saved_addresses`, `add_saved_address`, `select_saved_address`, `view_cart`, `update_cart`, `get_payment_methods`, `create_order`, `create_online_payment_order`, `check_payment_status`, `create_wallet_order`, `create_upi_reserve_pay_order`, `get_order_detail`, `list_order_history`. Minimum order unknown. Requires address before search. `get_past_order_items` must be called first in every session.
+- Zepto allows `http://localhost/callback` and `http://127.0.0.1/callback` as redirect URIs. Use `--callback-path /callback --bind-host 127.0.0.1` with mcp-remote.
 
 ## State
 No database. One small JSON file, excluded from git: preferred app, handled update ids, pending approval, last order fingerprint. Platform order history is read live.
