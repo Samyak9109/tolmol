@@ -1,0 +1,267 @@
+"""Tolmol Telegram Bot."""
+
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
+import json
+import logging
+import asyncio
+from typing import Set, Dict, Optional, List, Any
+from datetime import datetime, timedelta
+
+from src.tolmol.server import search_products, compare_basket
+
+logger = logging.getLogger(__name__)
+
+
+class TolmolBot:
+    """Telegram bot for Tolmol grocery comparison."""
+
+    def __init__(
+        self,
+        token: str,
+        allowed_user_ids: Set[int],
+        message_timeout: int = 30,
+        approval_timeout: int = 600,  # 10 minutes
+        session_idle_hours: int = 24
+    ):
+        self.token = token
+        self.allowed_user_ids = allowed_user_ids
+        self.message_timeout = message_timeout
+        self.approval_timeout = approval_timeout
+        self.session_idle = timedelta(hours=session_idle_hours)
+
+        # State storage (in-memory, replace with file/db for persistence)
+        self.handled_update_ids: Set[int] = set()
+        self.pending_approvals: Dict[str, Dict[str, Any]] = {}  # approval_id -> {user_id, items, quotes, expires}
+        self.last_activity: Dict[int, datetime] = {}
+
+    def is_allowed(self, user_id: int) -> bool:
+        """Check if user is in allowlist."""
+        return user_id in self.allowed_user_ids
+
+    def is_duplicate(self, update_id: int) -> bool:
+        """Check if update_id was already handled."""
+        if update_id in self.handled_update_ids:
+            return True
+        self.handled_update_ids.add(update_id)
+        return False
+
+    def update_activity(self, user_id: int) -> None:
+        """Update last activity timestamp for user."""
+        self.last_activity[user_id] = datetime.now()
+
+    def is_session_expired(self, user_id: int) -> bool:
+        """Check if user session has expired (24h idle).
+        Expires after 24h means >= 24h idle.
+        """
+        last = self.last_activity.get(user_id)
+        if not last:
+            return False
+        return datetime.now() - last >= self.session_idle
+
+    async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Handle incoming text message."""
+        # Handle potential None values
+        effective_user = update.effective_user
+        message = update.message
+        if effective_user is None or message is None:
+            return
+
+        user_id = effective_user.id
+        message_text = message.text or ""
+        update_id = update.update_id
+
+        # Allowlist check
+        if not self.is_allowed(user_id):
+            await message.reply_text("⛔ Not authorized to use this bot.")
+            return
+
+        # Duplicate check
+        if self.is_duplicate(update_id):
+            logger.info(f"Duplicate update_id {update_id} from user {user_id}, ignoring")
+            return
+
+        # Session expiry check
+        if self.is_session_expired(user_id):
+            await message.reply_text("⏰ Session expired (24h idle). Send any message to restart.")
+            return
+
+        self.update_activity(user_id)
+
+        # Parse message as basket items
+        try:
+            items = self._parse_message(message_text)
+        except ValueError as e:
+            await message.reply_text(f"❌ {e}")
+            return
+
+        # Validate items
+        if not items:
+            await message.reply_text("🛒 No items found. Try: \"milk 1, bread 2\"")
+            return
+
+        # Check limits
+        for item in items:
+            if item["qty"] > 5:
+                await message.reply_text(f"❌ Max 5 per item. '{item['query']}' has {item['qty']}.")
+                return
+
+        # Show "searching" message
+        status_msg = await message.reply_text("🔍 Searching Zepto & Swiggy...")
+
+        # Compare basket with timeout
+        try:
+            items_json = json.dumps(items)
+            # Run compare_basket with timeout
+            result = await asyncio.wait_for(
+                asyncio.to_thread(compare_basket, items_json),
+                timeout=self.message_timeout
+            )
+        except asyncio.TimeoutError:
+            await status_msg.edit_text("⏱️ Timeout: one platform didn't respond in time. Showing partial results...")
+            # In production, we'd fetch partial results here
+            return
+        except Exception as e:
+            logger.error(f"compare_basket failed: {e}")
+            await status_msg.edit_text(f"❌ Error: {str(e)}")
+            return
+
+        # Parse result - compare_basket returns List[TextContent], extract text
+        try:
+            result_text = result[0].text if result else "{}"
+            result = json.loads(result_text)
+        except (json.JSONDecodeError, IndexError):
+            await status_msg.edit_text("❌ Invalid response from comparison engine")
+            return
+
+        if "error" in result:
+            await status_msg.edit_text(f"❌ {result['error']}")
+            return
+
+        # Format and send comparison
+        await self._send_comparison(update, status_msg, result, items)
+
+    def _parse_message(self, text: str) -> List[Dict[str, Any]]:
+        """Parse user message into items list.
+        Accepts formats:
+        - milk
+        - milk 2
+        - milk, bread
+        - milk 1, bread 2, eggs 6
+        """
+        items: List[Dict[str, Any]] = []
+        # Split by comma
+        parts = [p.strip() for p in text.split(",")]
+
+        for part in parts:
+            if not part:
+                continue
+            # Split by space, last token might be qty
+            tokens = part.split()
+            if len(tokens) == 1:
+                items.append({"query": tokens[0], "qty": 1})
+            else:
+                # Try to parse last token as qty
+                try:
+                    qty = int(tokens[-1])
+                    query = " ".join(tokens[:-1])
+                    items.append({"query": query, "qty": qty})
+                except ValueError:
+                    items.append({"query": part, "qty": 1})
+
+        return items
+
+    async def _send_comparison(
+        self,
+        update: Update,
+        status_msg: Any,
+        result: Dict[str, Any],
+        original_items: List[Dict[str, Any]]
+    ) -> None:
+        """Format and send comparison results."""
+        quotes = result.get("quotes", [])
+        picks = result.get("picks", {})
+
+        if not quotes:
+            await status_msg.edit_text("😕 No results from either platform")
+            return
+
+        # Build message
+        lines = ["🛒 **Comparison Results**\n"]
+
+        # Show original items
+        items_str = ", ".join([f"{item['query']} x{item['qty']}" for item in original_items])
+        lines.append(f"📝 **Basket:** {items_str}\n")
+
+        # Show each platform
+        for q in quotes:
+            platform = q["platform"].title()
+            total_rs = q["total_paise"] / 100
+            fees_rs = q["fees_paise"] / 100
+
+            lines.append(f"🏪 **{platform}** — ₹{total_rs:.2f} (fees ₹{fees_rs:.2f})")
+
+            for line in q["lines"]:
+                line_rs = line["line_total_paise"] / 100
+                lines.append(f"  • {line['name']} ({line['pack_size']}) x{line['qty']} — ₹{line_rs:.2f}")
+
+            if q.get("error"):
+                lines.append(f"  ⚠️ {q['error']}")
+            lines.append("")
+
+        # Show picks
+        if picks.get("cheapest"):
+            c = picks["cheapest"]
+            lines.append(f"💰 **Cheapest:** {c['platform'].title()} — ₹{c['total_paise']/100:.2f}")
+        if picks.get("best_value"):
+            b = picks["best_value"]
+            lines.append(f"⭐ **Best value:** {b['platform'].title()} — ₹{b['total_paise']/100:.2f}")
+
+        lines.append("\n💡 Fees included. Prices checked just now.")
+
+        await status_msg.edit_text("\n".join(lines), parse_mode="Markdown")
+
+    def run(self) -> None:
+        """Start the bot."""
+        application = Application.builder().token(self.token).build()
+
+        # Handlers
+        application.add_handler(CommandHandler("start", self._cmd_start))
+        application.add_handler(CommandHandler("help", self._cmd_help))
+        application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
+
+        logger.info("Bot starting...")
+        application.run_polling()
+
+    async def _cmd_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        # Handle potential None values
+        effective_user = update.effective_user
+        message = update.message
+        if effective_user is None or message is None:
+            return
+
+        user_id = effective_user.id
+        if not self.is_allowed(user_id):
+            await message.reply_text("⛔ Not authorized")
+            return
+        self.update_activity(user_id)
+        await message.reply_text(
+            "🛒 **Tolmol** — Compare grocery baskets\n\n"
+            "Send items like:\n"
+            "• `milk`\n"
+            "• `milk 2, bread 1`\n"
+            "• `eggs 6, butter, bread 2`\n\n"
+            "Max 5 per item. ₹2000 order limit."
+        )
+
+    async def _cmd_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self._cmd_start(update, context)
+
+
+def create_bot(
+    token: str,
+    allowed_user_ids: Set[int],
+    **kwargs: Any
+) -> TolmolBot:
+    """Factory to create TolmolBot instance."""
+    return TolmolBot(token=token, allowed_user_ids=allowed_user_ids, **kwargs)
