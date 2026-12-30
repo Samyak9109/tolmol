@@ -3,27 +3,15 @@
 from typing import List, Optional, Dict, Any
 from src.tolmol.core.models import Product, Quote, QuoteLine
 from src.tolmol.core.matching import validate_qty, validate_total
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def parse_zepto_product(raw: Dict[str, Any]) -> Product:
-    """Convert Zepto search result to Product with validation."""
-    # Extract and validate fields
-    price = raw.get("price", 0)
-    if price < 0:
-        price = 0
-
-    rating = raw.get("rating")
-    if rating is not None and (rating < 0 or rating > 5):
-        rating = None  # Clamp invalid rating
-
-    rating_count = raw.get("rating_count")
-    if rating_count is not None and rating_count < 0:
-        rating_count = None
-
-    available_qty = raw.get("available_quantity", 0)
-    if available_qty < 0:
-        available_qty = 0
-
+    """Convert Zepto search result to Product.
+    Lets Product validation enforce constraints; raises ValueError on invalid data.
+    """
     return Product(
         platform="zepto",
         platform_ids={
@@ -35,15 +23,22 @@ def parse_zepto_product(raw: Dict[str, Any]) -> Product:
         pack_size=raw.get("pack_size", ""),
         unit=raw.get("unit", ""),
         variant=raw.get("variant"),
-        price_paise=price,
-        rating=rating,
-        rating_count=rating_count,
-        in_stock=available_qty > 0,
+        price_paise=raw.get("price", 0),
+        rating=raw.get("rating"),
+        rating_count=raw.get("rating_count"),
+        in_stock=raw.get("available_quantity", 0) > 0,
     )
 
 
 def parse_zepto_products(raw_list: List[Dict[str, Any]]) -> List[Product]:
-    return [parse_zepto_product(p) for p in raw_list]
+    """Parse multiple products, skipping invalid ones with logging."""
+    results = []
+    for i, raw in enumerate(raw_list):
+        try:
+            results.append(parse_zepto_product(raw))
+        except ValueError as e:
+            logger.warning(f"Skipping invalid Zepto product at index {i}: {e}")
+    return results
 
 
 def build_zepto_quote(

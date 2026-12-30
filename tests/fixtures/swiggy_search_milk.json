@@ -1,0 +1,41 @@
+[
+  {
+    "product_id": "swiggy-milk-001",
+    "variant_id": "swiggy-var-001",
+    "name": "Amul Gold Milk 500ml",
+    "brand": "Amul",
+    "pack_size": "500ml",
+    "unit": "ml",
+    "variant": "full cream",
+    "price_paise": 3200,
+    "rating": 4.3,
+    "rating_count": 980,
+    "in_stock": true
+  },
+  {
+    "product_id": "swiggy-milk-002",
+    "variant_id": "swiggy-var-002",
+    "name": "Mother Dairy Milk 500ml",
+    "brand": "Mother Dairy",
+    "pack_size": "500ml",
+    "unit": "ml",
+    "variant": "full cream",
+    "price_paise": 2900,
+    "rating": 4.1,
+    "rating_count": 650,
+    "in_stock": true
+  },
+  {
+    "product_id": "swiggy-milk-003",
+    "variant_id": "swiggy-var-003",
+    "name": "Amul Gold Milk 1L",
+    "brand": "Amul",
+    "pack_size": "1L",
+    "unit": "ml",
+    "variant": "full cream",
+    "price_paise": 6000,
+    "rating": 4.3,
+    "rating_count": 980,
+    "in_stock": true
+  }
+]

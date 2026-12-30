@@ -3,24 +3,15 @@
 from typing import List, Optional, Dict, Any
 from src.tolmol.core.models import Product, Quote, QuoteLine
 from src.tolmol.core.matching import validate_qty, validate_total
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def parse_swiggy_product(raw: Dict[str, Any]) -> Product:
-    """Convert Swiggy search result to Product with validation."""
-    price = raw.get("price_paise", 0)
-    if price < 0:
-        price = 0
-
-    rating = raw.get("rating")
-    if rating is not None and (rating < 0 or rating > 5):
-        rating = None
-
-    rating_count = raw.get("rating_count")
-    if rating_count is not None and rating_count < 0:
-        rating_count = None
-
-    in_stock = raw.get("in_stock", True)
-
+    """Convert Swiggy search result to Product.
+    Lets Product validation enforce constraints; raises ValueError on invalid data.
+    """
     return Product(
         platform="swiggy",
         platform_ids={
@@ -32,15 +23,22 @@ def parse_swiggy_product(raw: Dict[str, Any]) -> Product:
         pack_size=raw.get("pack_size", ""),
         unit=raw.get("unit", ""),
         variant=raw.get("variant"),
-        price_paise=price,
-        rating=rating,
-        rating_count=rating_count,
-        in_stock=in_stock,
+        price_paise=raw.get("price_paise", 0),
+        rating=raw.get("rating"),
+        rating_count=raw.get("rating_count"),
+        in_stock=raw.get("in_stock", True),
     )
 
 
 def parse_swiggy_products(raw_list: List[Dict[str, Any]]) -> List[Product]:
-    return [parse_swiggy_product(p) for p in raw_list]
+    """Parse multiple products, skipping invalid ones with logging."""
+    results = []
+    for i, raw in enumerate(raw_list):
+        try:
+            results.append(parse_swiggy_product(raw))
+        except ValueError as e:
+            logger.warning(f"Skipping invalid Swiggy product at index {i}: {e}")
+    return results
 
 
 def build_swiggy_quote(

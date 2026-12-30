@@ -1,0 +1,41 @@
+[
+  {
+    "product_variant_id": "zepto-milk-001",
+    "store_product_id": "zepto-sp-001",
+    "name": "Amul Gold Milk 500ml",
+    "brand": "Amul",
+    "pack_size": "500ml",
+    "unit": "ml",
+    "variant": "full cream",
+    "price": 3000,
+    "rating": 4.5,
+    "rating_count": 1250,
+    "available_quantity": 50
+  },
+  {
+    "product_variant_id": "zepto-milk-002",
+    "store_product_id": "zepto-sp-002",
+    "name": "Mother Dairy Milk 500ml",
+    "brand": "Mother Dairy",
+    "pack_size": "500ml",
+    "unit": "ml",
+    "variant": "full cream",
+    "price": 2800,
+    "rating": 4.2,
+    "rating_count": 890,
+    "available_quantity": 30
+  },
+  {
+    "product_variant_id": "zepto-milk-003",
+    "store_product_id": "zepto-sp-003",
+    "name": "Amul Gold Milk 1L",
+    "brand": "Amul",
+    "pack_size": "1L",
+    "unit": "ml",
+    "variant": "full cream",
+    "price": 5800,
+    "rating": 4.5,
+    "rating_count": 1250,
+    "available_quantity": 25
+  }
+]

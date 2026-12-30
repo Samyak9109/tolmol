@@ -87,11 +87,14 @@ def match_products(zepto_products: List[Product], swiggy_products: List[Product]
     - Limits input sizes to MAX_PRODUCTS_PER_PLATFORM
     - Uses O(n*m) algorithm; for large lists consider indexing by normalized name
     """
-    # Guardrail: truncate if too many products
+    # Guardrail: truncate if too many products (with warning)
+    truncated = False
     if len(zepto_products) > MAX_PRODUCTS_PER_PLATFORM:
         zepto_products = zepto_products[:MAX_PRODUCTS_PER_PLATFORM]
+        truncated = True
     if len(swiggy_products) > MAX_PRODUCTS_PER_PLATFORM:
         swiggy_products = swiggy_products[:MAX_PRODUCTS_PER_PLATFORM]
+        truncated = True
 
     matched: List[Tuple[Optional[Product], Optional[Product], str]] = []
     used_swiggy = set()
@@ -150,9 +153,7 @@ def adjusted_rating(product: Product) -> float:
     R = product.rating
     m = PRIOR_WEIGHT
     C = CATEGORY_AVG_RATING
-    # Guard against negative count (shouldn't happen after validation)
-    if n < 0:
-        n = 0
+    # n >= 0 guaranteed by Product validation
     return round((n * R + m * C) / (n + m), 2)
 
 
