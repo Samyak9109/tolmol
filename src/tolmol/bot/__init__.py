@@ -8,6 +8,7 @@ import asyncio
 from typing import Set, Dict, Optional, List, Any
 from datetime import datetime, timedelta
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 
 from src.tolmol.server import search_products, compare_basket
 from src.tolmol.core.matching import validate_qty, validate_total
@@ -18,6 +19,8 @@ logger = logging.getLogger(__name__)
 # Bounded cache sizes
 MAX_HANDLED_UPDATES = 10_000
 MAX_LAST_ACTIVITY = 1_000
+# Thread pool for blocking compare_basket calls
+_COMPARE_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="compare_basket")
 
 
 class TolmolBot:
@@ -51,26 +54,34 @@ class TolmolBot:
         """Check if update_id was already handled. Uses bounded cache with LRU eviction."""
         if update_id in self.handled_update_ids:
             return True
+        # Check if deque will auto-evict (at maxlen)
+        will_evict = len(self.handled_update_order) == self.handled_update_order.maxlen
+        evicted = None
+        if will_evict:
+            evicted = self.handled_update_order[0]  # peek oldest
         self.handled_update_ids.add(update_id)
         self.handled_update_order.append(update_id)
-        # Evict oldest if over limit (deque maxlen handles this automatically)
-        if len(self.handled_update_ids) > MAX_HANDLED_UPDATES:
-            oldest = self.handled_update_order.popleft()
-            self.handled_update_ids.discard(oldest)
+        # If auto-evicted, remove from set too
+        if evicted is not None:
+            self.handled_update_ids.discard(evicted)
         return False
 
     def update_activity(self, user_id: int) -> None:
         """Update last activity timestamp for user. Cleans up expired entries."""
         now = datetime.now()
         self.last_activity[user_id] = now
-        # Periodic cleanup of expired sessions
+        # Enforce bound: evict oldest (LRU) if at capacity, regardless of expiry
         if len(self.last_activity) > MAX_LAST_ACTIVITY:
-            expired = [
-                uid for uid, last in self.last_activity.items()
-                if now - last >= self.session_idle
-            ]
-            for uid in expired:
-                self.last_activity.pop(uid, None)
+            # Remove oldest entry
+            oldest_uid = next(iter(self.last_activity))
+            self.last_activity.pop(oldest_uid, None)
+        # Also clean up expired entries
+        expired = [
+            uid for uid, last in self.last_activity.items()
+            if now - last >= self.session_idle
+        ]
+        for uid in expired:
+            self.last_activity.pop(uid, None)
 
     def is_session_expired(self, user_id: int) -> bool:
         """Check if user session has expired (24h idle).
@@ -130,9 +141,8 @@ class TolmolBot:
                 return
 
         # Check total order value (defense in depth)
-        # Estimate max possible total: sum of qty * max price per item
-        # Since we don't have prices yet, use conservative estimate
-        max_estimated_total = sum(item["qty"] for item in items) * 100_000  # 1000 Rs/item max estimate
+        # Use realistic per-item max (Rs 500) instead of overly conservative Rs 1000
+        max_estimated_total = sum(item["qty"] for item in items) * 50_000  # 500 Rs/item max estimate
         ok, err = validate_total(max_estimated_total)
         if not ok:
             await message.reply_text(f"❌ {err}")
@@ -141,12 +151,13 @@ class TolmolBot:
         # Show "searching" message
         status_msg = await message.reply_text("🔍 Searching Zepto & Swiggy...")
 
-        # Compare basket with timeout
+        # Compare basket with timeout using dedicated thread pool
         try:
             items_json = json.dumps(items)
-            # Run compare_basket with timeout
+            # Run compare_basket with timeout using dedicated executor
+            loop = asyncio.get_event_loop()
             result = await asyncio.wait_for(
-                asyncio.to_thread(compare_basket, items_json),
+                loop.run_in_executor(_COMPARE_EXECUTOR, compare_basket, items_json),
                 timeout=self.message_timeout
             )
         except asyncio.TimeoutError:
@@ -154,8 +165,8 @@ class TolmolBot:
             # In production, we'd fetch partial results here
             return
         except Exception as e:
-            logger.error(f"compare_basket failed: {e}")
-            await status_msg.edit_text(f"❌ Error: {str(e)}")
+            logger.error("compare_basket failed", exc_info=True)
+            await status_msg.edit_text("❌ Internal error, please try again")
             return
 
         # Parse result - compare_basket returns List[TextContent], extract text
