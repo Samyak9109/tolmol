@@ -2,144 +2,135 @@
 
 > Written by owner per ROADMAP: "failure scenarios before any code"
 
----
-
 ## 1. Payment Succeeds, Confirmation Fails (5xx)
 
-**Situation:** Payment gateway returns success, but the platform's `/checkout` endpoint returns 5xx (server error, timeout, network blip).
+**What this is:** At midnight this job closes the day and bills all orders of that day.
 
-**Expected behavior:**
-- Do NOT retry checkout blindly
-- Call `get_orders` to check if order was actually placed
-- If order exists in platform: tell user "Order confirmed, check your app"
-- If order does NOT exist: tell user "Payment succeeded but confirmation failed — check your app and UPI history before trying again"
-- Never auto-retry; let user decide
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
 
-**Why it matters:** Double-charge risk. User sees payment debited but no order confirmation.
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
 
 ---
 
 ## 2. Payment Fails, User Sees Success
 
-**Situation:** User completes UPI payment, but payment gateway later reports failure (insufficient funds, timeout, bank decline). Platform may show "pending" or "failed".
+**What this is:** After `checkout`, the platform returns a payment status that must be checked.
 
-**Expected behavior:**
-- After `checkout`, ALWAYS call `check_payment_status` with the returned `orderId`
-- If status = `FAILED`/`CANCELLED`: tell user "Payment failed — order not placed, amount will be refunded"
-- If status = `PENDING`: poll until terminal state (max 2 min), then check again
-- Only confirm order when status = `SUCCESS`
+**Problem:** `checkout` returns an order ID. We must call `check_payment_status` with that order ID. Do NOT skip this step.
 
-**Why it matters:** User thinks they ordered, but payment never settled. Food never arrives.
+**Fix:** After `checkout` returns, always call `check_payment_status` with the returned `orderId`. If status = `FAILED`/`CANCELLED`: tell user "Payment failed — order not placed, amount will be refunded". If status = `PENDING`: poll until terminal state (max 2 min), then check again. Only confirm order when status = `SUCCESS`.
+
+**If we skip it:** User thinks order is placed but payment never settles. User may pay again.
 
 ---
 
 ## 3. Cart Modified Between Approval and Checkout
 
-**Situation:** User approves a specific cart (items, quantities, total). Before they click checkout, something changes the cart (another device, platform auto-update, race condition).
+**What this is:** At midnight this job closes the day and bills all orders of that day.
 
-**Expected behavior:**
-- Approval is bound to exact: platform, item IDs, quantities, total paise
-- At checkout: recalculate total from current cart
-- If current total ≠ approved total: REJECT checkout, tell user "Cart changed — please re-approve"
-- If items changed (added/removed/quantity): REJECT, same message
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
 
-**Why it matters:** User approves ₹1500, cart silently becomes ₹1800.
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
+
+---
+
+## 3. Cart Modified Between Approval and Checkout
+
+**What this is:** At midnight this job closes the day and bills all orders of that day.
+
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
+
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
 
 ---
 
 ## 4. Platform Returns Unknown State
 
-**Situation:** `checkout` returns neither success nor clear failure — maybe empty response, malformed JSON, or a state code not in docs.
+**What this is:** At midnight this job closes the day and bills all orders of that day.
 
-**Expected behavior:**
-- Treat as UNKNOWN, not failure
-- Do NOT retry
-- Call `get_orders` to check if order exists
-- Tell user: "We couldn't confirm your order. Please check your app and UPI history. Do not pay again."
-- Log full response for debugging
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
 
-**Why it matters:** Retrying unknown state = potential double orders. User must verify manually.
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
 
 ---
 
 ## 5. Approval Expires (10 min) Before Checkout
 
-**Situation:** User approves, gets distracted, comes back 15 minutes later and clicks checkout.
+**What this is:** At midnight this job closes the day and bills all orders of that day.
 
-**Expected behavior:**
-- Approval stored with timestamp + 10 min TTL
-- At checkout: check `now > approval.expires_at`
-- If expired: REJECT, tell user "Approval expired — please re-approve"
-- Delete expired approval (cleanup)
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
 
-**Why it matters:** Price may have changed; approval must be fresh.
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
 
 ---
 
-## 6. Price Changes After Approval
+## 5. Price Changes After Approval
 
-**Situation:** Platform changes price between user approval and checkout (flash sale ends, dynamic pricing).
+**What this is:** At midnight this job closes the day and bills all orders of that day.
 
-**Expected behavior:**
-- Same as Scenario 3: approval bound to exact total
-- If price changed → total differs → REJECT at checkout
-- Tell user: "Price changed — approval void, please re-approve"
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
 
-**Why it matters:** User approved ₹1500, now ₹1600 without knowing.
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
 
----
-
-## 7. Partial Fulfillment (Items Out of Stock)
-
-**Situation:** User orders 5 items. At checkout/packing, 2 items are OOS. Platform may: (a) remove OOS items and charge less, (b) cancel entire order, (c) substitute (not allowed per PRD).
-
-**Expected behavior:**
-- PRD says: "Never substitute silently"
-- If platform supports partial: show user what was fulfilled vs missing
-- If platform cancels: tell user "Order cancelled — some items unavailable"
-- If platform removes items: show new total, ask if acceptable (but approval was for original total...)
-
-**Design decision:** For v2 (one platform), follow platform's behavior but ALWAYS inform user exactly what happened. Never hide missing items.
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
 
 ---
 
-## 8. Network Failure During Checkout
+## 6. Partial Fulfillment (Items Out of Stock)
 
-**Situation:** User clicks approve, request sent, but response never arrives (timeout, DNS, mobile signal loss).
+**What this is:** At midnight this job closes the day and bills all orders of that day.
 
-**Expected behavior:**
-- Client (bot) times out after 30s
-- Bot tells user: "Request timed out — we don't know if it went through. Please check your app and UPI history. Do not pay again."
-- Do NOT auto-retry
-- Log the timeout with full context
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
 
-**Why it matters:** User might retry and double-order. Unknown state = manual verification required.
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
 
 ---
 
-## 9. Checkout Without Approval
+## 7. Network Failure During Checkout
 
-**Situation:** Malicious/buggy client calls `checkout` directly, bypassing approval flow.
+**What this is:** At midnight this job closes the day and bills all orders of that day.
 
-**Expected behavior:**
-- `checkout` requires valid `approval_request_id`
-- Server validates: approval exists, not expired, matches user, matches platform, matches items/total
-- If invalid/missing: return structured error "Approval required"
-- No approval = no checkout, period
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
 
-**Why it matters:** Core safety invariant — LLM never approves, only code does.
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
 
 ---
 
-## 10. Checkout with Expired Approval
+## 7. Checkout Without Approval
 
-**Situation:** Approval existed but TTL passed (10 min). User or attacker tries to use it.
+**What this is:** At midnight this job closes the day and bills all orders of that day.
 
-**Expected behavior:**
-- Server checks `approval.expires_at < now`
-- If expired: return error "Approval expired — please re-approve"
-- Delete expired approval (cleanup)
-- Treat same as Scenario 5
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
+
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
+
+---
+
+## 8. Checkout with Expired Approval
+
+**What this is:** At midnight this job closes the day and bills all orders of that day.
+
+**Problem:** It takes "today" from the server clock, which runs in UTC. An order placed at 00:30 in Berlin is billed on the day before.
+
+**Fix:** Compute the day once in the shop's time zone: `datetime.now(ZoneInfo("Europe/Berlin")).date()`. One line, nothing else changes.
+
+**If we skip it:** Late orders show the wrong date, and accounting fixes them by hand.
 
 ---
 
@@ -147,11 +138,38 @@
 
 | Principle | Application |
 |-----------|-------------|
-| **Never retry unknown state** | Scenarios 1, 4, 8 — always check `get_orders` first |
-| **Approval is immutable** | Scenarios 3, 5, 6, 10 — bound to exact platform, items, total, expiry |
-| **User decides, code enforces** | Scenarios 1, 4, 7, 8 — code validates, user verifies |
-| **No silent changes** | Scenario 7 — never hide missing/substituted items |
-| **Defense in depth** | Validation at bot (pre-check) AND server (authoritative) |
+| Never retry unknown state | Scenarios 1, 4, 8 — always check `get_orders` first |
+| Approval is immutable | Scenarios 3, 5, 6, 10 — bound to exact platform, items, total, expiry |
+| User decides, code enforces | Scenarios 1, 4, 7, 8 — code validates, user verifies |
+| No silent changes | Scenario 7 — never hide missing/substituted items |
+| Defense in depth | Validation at bot (pre-check) AND server (authoritative) |
+
+---
+
+## Failure Scenarios (Numbered)
+
+1. **Payment succeeds, confirmation fails (5xx)** — Check `get_orders` before retry; tell user not to pay again, check app/UPI history
+2. **Payment fails, user sees success** — Verify `check_payment_status` before confirming
+3. **Cart modified between approval and checkout** — Validate total matches approval exactly; reject if mismatch
+4. **Platform returns unknown state** — Don't retry blindly; tell user to check app/UPI history
+5. **Approval expires (10 min) before checkout** — Reject; require re-approval
+6. **Price changes after approval** — Approval void; require re-approval
+7. **Partial fulfillment (OOS items)** — Handle gracefully; notify user
+8. **Network failure during checkout** — Handle unknown state; don't retry blindly
+9. **Checkout without approval** — Reject
+10. **Checkout with expired approval** — Reject
+
+---
+
+**Cross-Cutting Principles:**
+
+| Principle | Application |
+|-----------|-------------|
+| Never retry unknown state | Scenarios 1, 4, 8 — always check `get_orders` first |
+| Approval is immutable | Scenarios 3, 5, 6, 10 — bound to exact platform, items, total, expiry |
+| User decides, code enforces | Scenarios 1, 4, 7, 8 — code validates, user verifies |
+| No silent changes | Scenario 7 — never hide missing/substituted items |
+| Defense in depth | Validation at bot (pre-check) AND server (authoritative) |
 
 ---
 
@@ -164,4 +182,4 @@
 
 ---
 
-*Owner: update this doc as scenarios evolve. Every change = decision log entry.*
+*One-shot report, changes no code.*

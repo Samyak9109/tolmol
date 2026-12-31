@@ -99,6 +99,7 @@ class Quote:
     eta_minutes: Optional[int] = None
     missing: Optional[List[str]] = None
     error: Optional[str] = None
+    approval_request_id: Optional[str] = None  # generated when user approves via Telegram button
 
     def __post_init__(self) -> None:
         if self.missing is None:

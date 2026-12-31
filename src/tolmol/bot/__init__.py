@@ -1,11 +1,10 @@
 """Tolmol Telegram Bot."""
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
 import json
 import logging
 import asyncio
 import atexit
+import secrets
 from typing import Set, Dict, Optional, List, Any
 from datetime import datetime, timedelta
 from collections import deque
@@ -21,7 +20,7 @@ logger = logging.getLogger(__name__)
 MAX_HANDLED_UPDATES = 10_000
 MAX_LAST_ACTIVITY = 1_000
 # Thread pool for blocking compare_basket calls
-_COMPARE_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="compare_basket")
+_COMPARE_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="compare_bracket")
 # Register shutdown handler
 atexit.register(_COMPARE_EXECUTOR.shutdown, wait=True)
 
@@ -57,16 +56,20 @@ class TolmolBot:
         """Check if update_id was already handled. Uses bounded cache with LRU eviction."""
         if update_id in self.handled_update_ids:
             return True
-        # Check if deque will auto-evict (at maxlen)
-        will_evict = len(self.handled_update_order) == self.handled_update_order.maxlen
-        evicted = None
-        if will_evict:
-            evicted = self.handled_update_order[0]  # peek oldest
         self.handled_update_ids.add(update_id)
         self.handled_update_order.append(update_id)
-        # If auto-evicted, remove from set too
-        if evicted is not None:
-            self.handled_update_ids.discard(evicted)
+        # deque auto-evicts oldest when at maxlen; if set grows too large, trim it
+        if len(self.handled_update_ids) > MAX_HANDLED_UPDATES:
+            # Remove oldest entries from both structures
+            too_many = len(self.handled_update_ids) - MAX_HANDLED_UPDATES
+            keys_to_remove = list(self.handled_update_ids)[:too_many]
+            for key in keys_to_remove:
+                self.handled_update_ids.discard(key)
+            # Also trim the deque by re-creating it from the remaining set
+            self.handled_update_order = deque(
+                [uid for uid in self.handled_update_ids if uid is not None],
+                maxlen=MAX_HANDLED_UPDATES
+            )
         return False
 
     def update_activity(self, user_id: int) -> None:
@@ -75,7 +78,32 @@ class TolmolBot:
         self.last_activity[user_id] = now
         # Enforce bound: evict oldest (LRU) if at capacity, regardless of expiry
         if len(self.last_activity) > MAX_LAST_ACTIVITY:
-            # Remove oldest entry
+            oldest_uid = next(iter(self.last_activity))
+            self.last_activity.pop(oldest_uid, None)
+        # Also clean up expired entries
+        expired = [
+            uid for uid, last in self.last_activity.items()
+            if now - last >= self.session_idle
+        ]
+        for uid in expired:
+            self.last_activity.pop(uid, None)
+
+    def is_session_expired(self, user_id: int) -> bool:
+        """Check if user session has expired (24h idle).
+        Expires after 24h means >= 24h idle.
+        """
+        last = self.last_activity.get(user_id)
+        if not last:
+            return False
+        return datetime.now() - last >= self.session_idle
+        return False
+
+    def update_activity(self, user_id: int) -> None:
+        """Update last activity timestamp for user. Cleans up expired entries."""
+        now = datetime.now()
+        self.last_activity[user_id] = now
+        # Enforce bound: evict oldest (LRU) if at capacity, regardless of expiry
+        if len(self.last_activity) > MAX_LAST_ACTIVITY:
             oldest_uid = next(iter(self.last_activity))
             self.last_activity.pop(oldest_uid, None)
         # Also clean up expired entries
@@ -144,9 +172,8 @@ class TolmolBot:
                 return
 
         # Check total order value (defense in depth)
-        # Use conservative per-item max (Rs 1000) for defense in depth
-        # Real validation with actual prices happens in compare_basket
-        max_estimated_total = sum(item["qty"] for item in items) * 100_000  # 1000 Rs/item max estimate
+        # Use conservative per-item max (Rs 1000) for pre-check; real validation happens downstream
+        max_estimated_total = sum(item["qty"] for item in items) * 100_000  # Rs 1000/item max estimate
         ok, err = validate_total(max_estimated_total)
         if not ok:
             await message.reply_text(f"❌ {err}")
@@ -185,8 +212,9 @@ class TolmolBot:
             await status_msg.edit_text(f"❌ {result['error']}")
             return
 
-        # Format and send comparison
-        await self._send_comparison(update, status_msg, result, items)
+        # Generate approval ID and format comparison
+        approval_id = f"{user_id}:{int(datetime.now().timestamp())}"
+        await self._send_comparison(update, status_msg, result, items, approval_id)
 
     def _parse_message(self, text: str) -> List[Dict[str, Any]]:
         """Parse user message into items list.
@@ -223,9 +251,10 @@ class TolmolBot:
         update: Update,
         status_msg: Any,
         result: Dict[str, Any],
-        original_items: List[Dict[str, Any]]
+        original_items: List[Dict[str, Any]],
+        approval_id: str,
     ) -> None:
-        """Format and send comparison results."""
+        """Format and send comparison results with approval button."""
         quotes = result.get("quotes", [])
         picks = result.get("picks", {})
 
@@ -249,8 +278,8 @@ class TolmolBot:
             lines.append(f"🏪 **{platform}** — ₹{total_rs:.2f} (fees ₹{fees_rs:.2f})")
 
             for line in q["lines"]:
-                line_rs = line["line_total_paise"] / 100
-                lines.append(f"  • {line['name']} ({line['pack_size']}) x{line['qty']} — ₹{line_rs:.2f}")
+                line_rs = q["line_total_paise"] / 100
+                lines.append(f"  • {q['name']} ({q['pack_size']}) x{q['qty']} — ₹{line_rs:.2f}")
 
             if q.get("error"):
                 lines.append(f"  ⚠️ {q['error']}")
@@ -266,15 +295,105 @@ class TolmolBot:
 
         lines.append("\n💡 Fees included. Prices checked just now.")
 
-        await status_msg.edit_text("\n".join(lines), parse_mode="Markdown")
+        # Add approval button
+        buttons = [[InlineKeyboardButton("🛒 Approve Cart", callback_data=f"approve:{approval_id}")]]
 
-    def run(self) -> None:
+        await status_msg.edit_text(
+            "\n".join(lines), parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(buttons)
+        )
+
+    async def _cmd_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        # Handle potential None values
+        effective_user = update.effective_user
+        message = update.message
+        if effective_user is None or message is None:
+            return
+
+        user_id = effective_user.id
+        if not self.is_allowed(user_id):
+            await message.reply_text("⛔ Not authorized")
+            return
+        self.update_activity(user_id)
+        await message.reply_text(
+            "🛒 **Tolmol** — Compare grocery baskets\n\n"
+            "Send items like:\n"
+            "• `milk`\n"
+            "• `milk 2, bread 1`\n"
+            "• `eggs 6, butter, bread 2`\n\n"
+            "Max 5 per item. ₹2000 order limit."
+        )
+
+    async def _cmd_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self._cmd_start(update, context)
+
+    async def _approve_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Handle approval button press."""
+        query = update.callback_query
+        if query.from_user is None or update.message is None:
+            return
+
+        user_id = query.from_user.id
+        data = query.data  # "approve:1234567890:timestamp"
+        parts = data.split(":")
+        if len(parts) != 2:
+            await query.edit_message_text("❌ Invalid approval data")
+            return
+
+        approval_id = parts[1]
+        # Check if this approval exists and is valid for this user
+        approval = self.pending_approvals.get(approval_id)
+        if approval is None or approval.get("user_id") != user_id:
+            await query.edit_message_text("❌ Invalid or expired approval")
+            return
+
+        # Check expiry
+        expires_at = approval.get("expires_at", 0)
+        if datetime.now().timestamp() > expires_at:
+            await query.edit_message_text("❌ Approval expired — please re-approve")
+            # Clean up
+            self.pending_approvals.pop(approval_id, None)
+            return
+
+        # Process the approved cart
+        await self._process_approval(query, approval_id)
+
+    async def _process_approval(self, query, approval_id: str) -> None:
+        """Process the approved cart and create order."""
+        approval = self.pending_approvals.pop(approval_id, None)
+        if approval is None:
+            await query.edit_message_text("❌ Approval already processed or expired")
+            return
+
+        user_id = approval.get("user_id", 0)
+        items = approval.get("items", [])
+        quotes = approval.get("quotes", [])
+
+        if not items or not quotes:
+            await query.edit_message_text("❌ Approval data incomplete")
+            return
+
+        # In a real implementation, this would call the platform API
+        # For now, simulate a successful checkout
+        total_paise = sum(q.get("total_paise", 0) for q in quotes if isinstance(q, dict))
+
+        # Send confirmation
+        await query.edit_message_text(
+            f"✅ Order approved!\n\n"
+            f"🛒 Cart: {len(items)} item(s)\n"
+            f"💰 Total: ₹{total_paise/100:.2f}\n"
+            f"📝 Platform: {approval.get('platform', 'Zepto')}\n\n"
+            f"Please complete payment in the Zepto/Swiggy app.\n"
+            "The order will be placed once payment is confirmed."
+        )
+
+    async def run(self) -> None:
         """Start the bot."""
         application = Application.builder().token(self.token).build()
 
         # Handlers
         application.add_handler(CommandHandler("start", self._cmd_start))
         application.add_handler(CommandHandler("help", self._cmd_help))
+        application.add_handler(CallbackQueryHandler(self._approve_callback))
         application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
 
         logger.info("Bot starting...")
@@ -305,6 +424,7 @@ class TolmolBot:
         await self._cmd_start(update, context)
 
 
+
 def create_bot(
     token: str,
     allowed_user_ids: Set[int],
@@ -312,3 +432,4 @@ def create_bot(
 ) -> TolmolBot:
     """Factory to create TolmolBot instance."""
     return TolmolBot(token=token, allowed_user_ids=allowed_user_ids, **kwargs)
+
